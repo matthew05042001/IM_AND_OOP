@@ -1,0 +1,84 @@
+CREATE DATABASE IF NOT EXISTS university_db;
+USE university_db;
+
+-- Users (login)
+CREATE TABLE IF NOT EXISTS users (
+  user_id INT AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(50) UNIQUE NOT NULL,
+  password VARCHAR(255) NOT NULL,
+  role ENUM('student','professor','admin') NOT NULL
+);
+
+-- Students (linked to users)
+CREATE TABLE IF NOT EXISTS students (
+  student_id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  name VARCHAR(100),
+  year_level INT,
+  FOREIGN KEY (user_id) REFERENCES users(user_id)
+);
+
+-- Professors (linked to users)
+CREATE TABLE IF NOT EXISTS professors (
+  professor_id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  name VARCHAR(100),
+  department VARCHAR(100),
+  FOREIGN KEY (user_id) REFERENCES users(user_id)
+);
+
+-- Courses
+CREATE TABLE IF NOT EXISTS courses (
+  course_id INT AUTO_INCREMENT PRIMARY KEY,
+  code VARCHAR(20) UNIQUE,
+  title VARCHAR(100),
+  units INT,
+  professor_id INT,
+  FOREIGN KEY (professor_id) REFERENCES professors(professor_id) ON DELETE SET NULL
+);
+
+-- Registrations
+CREATE TABLE IF NOT EXISTS registrations (
+  reg_id INT AUTO_INCREMENT PRIMARY KEY,
+  student_id INT,
+  course_id INT,
+  reg_date DATE,
+  FOREIGN KEY (student_id) REFERENCES students(student_id) ON DELETE CASCADE,
+  FOREIGN KEY (course_id) REFERENCES courses(course_id) ON DELETE CASCADE
+);
+
+-- ✅ Insert sample users (unique usernames)
+INSERT INTO users (username, password, role) VALUES
+('student2','pass123','student'),
+('prof2','pass123','professor'),
+('admin2','pass123','admin'),
+('prof3','pass123','professor'),
+('prof4','pass123','professor'),
+('prof5','pass123','professor'),
+('prof6','pass123','professor');
+
+-- ✅ Link student using subquery
+INSERT INTO students (user_id, name, year_level)
+VALUES ((SELECT user_id FROM users WHERE username='student2'), 'Alice Cruz', 2);
+
+-- ✅ Link professors automatically (safe way)
+INSERT INTO professors (user_id, name, department) VALUES
+((SELECT user_id FROM users WHERE username='prof2'), 'Dr. Reyes', 'Computer Science'),
+((SELECT user_id FROM users WHERE username='prof3'), 'Dr. Santos', 'Information Technology'),
+((SELECT user_id FROM users WHERE username='prof4'), 'Dr. Lim', 'Mathematics'),
+((SELECT user_id FROM users WHERE username='prof5'), 'Dr. Dela Cruz', 'Engineering'),
+((SELECT user_id FROM users WHERE username='prof6'), 'Dr. Fernandez', 'Physics');
+
+-- ✅ Add courses linked to professors
+INSERT INTO courses (code, title, units, professor_id) VALUES
+('CS101', 'Data Structures', 3, (SELECT professor_id FROM professors WHERE name='Dr. Reyes')),
+('IT201', 'Web Development', 3, (SELECT professor_id FROM professors WHERE name='Dr. Santos')),
+('MATH301', 'Calculus II', 3, (SELECT professor_id FROM professors WHERE name='Dr. Lim')),
+('ENG401', 'Thermodynamics', 3, (SELECT professor_id FROM professors WHERE name='Dr. Dela Cruz')),
+('PHY101', 'Classical Mechanics', 3, (SELECT professor_id FROM professors WHERE name='Dr. Fernandez'));
+
+-- ✅ Sample registration
+INSERT INTO registrations (student_id, course_id, reg_date)
+VALUES ((SELECT student_id FROM students WHERE name='Alice Cruz'),
+        (SELECT course_id FROM courses WHERE code='CS101'),
+        CURDATE());
